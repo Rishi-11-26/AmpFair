@@ -53,7 +53,7 @@ export function GridDemandChart({ result }: GridDemandChartProps) {
         <ResponsiveContainer width="100%" height="100%">
           <ComposedChart
             data={data}
-            margin={{ top: 10, right: 16, left: 0, bottom: 0 }}
+            margin={{ top: 18, right: 16, left: 0, bottom: 0 }}
           >
             <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
             <XAxis
@@ -64,7 +64,7 @@ export function GridDemandChart({ result }: GridDemandChartProps) {
             <YAxis
               tick={{ fontSize: 11, fill: '#64748b' }}
               unit=" kW"
-              domain={[0, Math.ceil(gridLimit * 1.1)]}
+              domain={[0, Math.ceil(gridLimit * 1.15)]}
             />
             <Tooltip
               contentStyle={{
@@ -105,7 +105,8 @@ export function GridDemandChart({ result }: GridDemandChartProps) {
               strokeWidth={2}
               label={{
                 value: `Grid Limit (${gridLimit} kW)`,
-                position: 'insideTopRight',
+                position: 'insideBottomRight',
+                dy: -2,
                 fill: '#e11d48',
                 fontSize: 11,
               }}
