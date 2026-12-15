@@ -105,6 +105,14 @@ export function computeVehicleSummariesAndMetrics(
         ? Math.min(1, energyDeliveredKwh / v.energyRequiredKwh)
         : 1;
     const deadlineMet = unmetEnergyKwh <= 1e-3;
+    let maxIndivKwh = 0;
+    const pMax = Math.min(v.maxChargePowerKw, site.chargerMaxPowerKw);
+    for (let s = v.arrivalSlot; s < v.departureSlot; s++) {
+      const availKw = Math.max(0, site.gridLimitKw - (site.baseLoadKw[s] ?? 0));
+      maxIndivKwh += Math.min(pMax, availKw) * SLOT_HOURS;
+    }
+    const individuallyFeasible =
+      v.energyRequiredKwh <= EPSILON || maxIndivKwh + EPSILON >= v.energyRequiredKwh;
     const finalSocPct = Math.min(
       100,
       v.initialSocPct + (energyDeliveredKwh / v.batteryCapacityKwh) * 100
@@ -150,6 +158,7 @@ export function computeVehicleSummariesAndMetrics(
       unmetEnergyKwh,
       satisfactionRatio,
       deadlineMet,
+      individuallyFeasible,
       firstChargeSlot,
       lastChargeSlot,
       waitingSlots,
@@ -176,10 +185,39 @@ export function computeVehicleSummariesAndMetrics(
   const demandVehicles = vehicleSummaries.filter(
     (v) => v.energyRequiredKwh > EPSILON
   );
+  const feasibleDemandVehicles = demandVehicles.filter((v) => v.individuallyFeasible);
+  const individuallyFeasibleCount = feasibleDemandVehicles.length;
+  const infeasibleVehiclesCount = demandVehicles.length - individuallyFeasibleCount;
+
+  // Rigorous energy-budget upper bound on achievable deadlines
+  let siteMaxEnergyKwh = 0;
+  const totalChargerPowerCap = site.chargerCount * site.chargerMaxPowerKw;
+  for (let s = 0; s < SLOTS_PER_DAY; s++) {
+    const availKw = Math.max(0, site.gridLimitKw - (site.baseLoadKw[s] ?? 0));
+    siteMaxEnergyKwh += Math.min(totalChargerPowerCap, availKw) * SLOT_HOURS;
+  }
+  const sortedFeasibleReqs = feasibleDemandVehicles
+    .map((v) => v.energyRequiredKwh)
+    .sort((a, b) => a - b);
+  let budgetLeft = siteMaxEnergyKwh;
+  let achievableDeadlinesUpperBound = 0;
+  for (const req of sortedFeasibleReqs) {
+    if (budgetLeft + EPSILON >= req) {
+      budgetLeft -= req;
+      achievableDeadlinesUpperBound++;
+    } else {
+      break;
+    }
+  }
+
   const vehiclesFullyCharged = demandVehicles.filter((v) => v.deadlineMet).length;
   const deadlineSatisfactionPct =
     demandVehicles.length > 0
       ? (vehiclesFullyCharged / demandVehicles.length) * 100
+      : 100;
+  const feasibleDeadlineSatisfactionPct =
+    individuallyFeasibleCount > 0
+      ? (vehiclesFullyCharged / individuallyFeasibleCount) * 100
       : 100;
 
   const averageWaitingMinutes =
@@ -236,8 +274,12 @@ export function computeVehicleSummariesAndMetrics(
       totalUnmetEnergyKwh,
       vehiclesCount: vehicleSummaries.length,
       vehiclesWithDemandCount: demandVehicles.length,
+      individuallyFeasibleCount,
+      infeasibleVehiclesCount,
+      achievableDeadlinesUpperBound,
       vehiclesFullyCharged,
       deadlineSatisfactionPct,
+      feasibleDeadlineSatisfactionPct,
       averageWaitingMinutes,
       peakGridDemandKw,
       peakChargingDemandKw,

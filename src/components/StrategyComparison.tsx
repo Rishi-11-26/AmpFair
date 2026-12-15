@@ -37,11 +37,25 @@ export function StrategyComparison({ comparison }: StrategyComparisonProps) {
       deltaTone: tone(a.vehiclesFullyCharged - f.vehiclesFullyCharged, true),
     },
     {
-      label: 'Deadline Satisfaction',
+      label: 'Deadline Satisfaction (All)',
       fifo: `${f.deadlineSatisfactionPct.toFixed(1)}%`,
       ampfair: `${a.deadlineSatisfactionPct.toFixed(1)}%`,
       delta: formatDelta(a.deadlineSatisfactionPct - f.deadlineSatisfactionPct, '%', 1),
       deltaTone: tone(a.deadlineSatisfactionPct - f.deadlineSatisfactionPct, true),
+    },
+    {
+      label: `Feasible Deadlines (${a.individuallyFeasibleCount} feas., ${a.infeasibleVehiclesCount} infeas.)`,
+      fifo: `${f.feasibleDeadlineSatisfactionPct.toFixed(1)}%`,
+      ampfair: `${a.feasibleDeadlineSatisfactionPct.toFixed(1)}%`,
+      delta: formatDelta(
+        a.feasibleDeadlineSatisfactionPct - f.feasibleDeadlineSatisfactionPct,
+        '%',
+        1
+      ),
+      deltaTone: tone(
+        a.feasibleDeadlineSatisfactionPct - f.feasibleDeadlineSatisfactionPct,
+        true
+      ),
     },
     {
       label: 'Average Waiting Time',

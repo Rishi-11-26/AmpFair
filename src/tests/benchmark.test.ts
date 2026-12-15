@@ -312,7 +312,7 @@ describe('Phase 2: 18-Scenario Benchmark Suite', () => {
       const f = comp.fifo.metrics;
       const a = comp.ampfair.metrics;
       summaryRows.push(
-        `${sc.name} | FIFO: ${f.totalEnergyDeliveredKwh.toFixed(1)}kWh, ${f.deadlineSatisfactionPct.toFixed(0)}% DL, J=${f.jainsFairnessIndex.toFixed(3)}, $${f.estimatedCost.toFixed(2)} | AmpFair: ${a.totalEnergyDeliveredKwh.toFixed(1)}kWh, ${a.deadlineSatisfactionPct.toFixed(0)}% DL, J=${a.jainsFairnessIndex.toFixed(3)}, $${a.estimatedCost.toFixed(2)}`
+        `${sc.name} | Feas:${a.individuallyFeasibleCount}/${a.vehiclesWithDemandCount} (UB:${a.achievableDeadlinesUpperBound}) | FIFO: ${f.totalEnergyDeliveredKwh.toFixed(1)}kWh, unmet ${f.totalUnmetEnergyKwh.toFixed(1)}, DL ${f.deadlineSatisfactionPct.toFixed(0)}% (Feas ${f.feasibleDeadlineSatisfactionPct.toFixed(0)}%), J=${f.jainsFairnessIndex.toFixed(3)}, $${f.estimatedCost.toFixed(2)} | AmpFair: ${a.totalEnergyDeliveredKwh.toFixed(1)}kWh, unmet ${a.totalUnmetEnergyKwh.toFixed(1)}, DL ${a.deadlineSatisfactionPct.toFixed(0)}% (Feas ${a.feasibleDeadlineSatisfactionPct.toFixed(0)}%), J=${a.jainsFairnessIndex.toFixed(3)}, $${a.estimatedCost.toFixed(2)}`
       );
     }
 

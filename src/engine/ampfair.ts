@@ -11,6 +11,8 @@ import type { NormalizedVehicle, SiteConfig, SlotAllocation, SlotGridState } fro
 
 interface ScoredVehicle {
   vehicle: NormalizedVehicle;
+  /** 1 = Critical achievable (laxity 0..2), 2 = Achievable with slack, 3 = Already infeasible */
+  tier: 1 | 2 | 3;
   score: number;
   laxitySlots: number;
   deferForTariff: boolean;
@@ -66,11 +68,13 @@ export function runAmpFairScheduler(
 
       // Count only feasible slots where grid headroom > 0, and find minimum future tariff
       let feasibleSlotsRemaining = 0;
+      let feasibleEnergyRemaining = 0;
       let minRemainingTariff = currentTariff;
       for (let s = slot; s < v.departureSlot; s++) {
         const availKw = Math.max(0, site.gridLimitKw - (site.baseLoadKw[s] ?? 0));
         if (availKw > EPSILON) {
           feasibleSlotsRemaining++;
+          feasibleEnergyRemaining += Math.min(pMax, availKw) * SLOT_HOURS;
         }
         if (s > slot) {
           const tVal = site.tariffPerKwh[s] ?? currentTariff;
@@ -81,12 +85,22 @@ export function runAmpFairScheduler(
       }
 
       const laxitySlots = feasibleSlotsRemaining - slotsNeeded;
+      const isIndividuallyAchievable =
+        laxitySlots >= 0 && feasibleEnergyRemaining + EPSILON >= remKwh;
+
+      const tier: 1 | 2 | 3 = !isIndividuallyAchievable
+        ? 3
+        : laxitySlots <= 2
+          ? 1
+          : 2;
 
       // Stage 2: Composite deterministic score
       const urgencyScore =
-        laxitySlots <= 0
-          ? AMPFAIR_CONFIG.urgencyWeight * 2.5 + Math.abs(laxitySlots)
-          : AMPFAIR_CONFIG.urgencyWeight / (laxitySlots + 1);
+        tier === 3
+          ? 0
+          : laxitySlots <= 0
+            ? AMPFAIR_CONFIG.urgencyWeight * 2.5
+            : AMPFAIR_CONFIG.urgencyWeight / (laxitySlots + 1);
 
       const deliveredKwh = Math.max(0, v.energyRequiredKwh - remKwh);
       const satisfactionRatio =
@@ -100,11 +114,12 @@ export function runAmpFairScheduler(
       const priorityScore =
         PRIORITY_WEIGHTS[v.priority] * AMPFAIR_CONFIG.priorityWeight;
 
-      // Only defer for tariff if there are enough cheap feasible future slots to finish safely
+      // Only defer for tariff if in Tier 2 and there are enough cheap feasible future slots
       const tariffRatio =
         minRemainingTariff > EPSILON ? currentTariff / minRemainingTariff : 1;
       let cheapFeasibleFutureSlots = 0;
       if (
+        tier === 2 &&
         laxitySlots >= AMPFAIR_CONFIG.tariffDeferralMinLaxitySlots &&
         tariffRatio >= AMPFAIR_CONFIG.tariffDeferralRatioThreshold
       ) {
@@ -118,6 +133,7 @@ export function runAmpFairScheduler(
       }
 
       const deferForTariff =
+        tier === 2 &&
         laxitySlots >= AMPFAIR_CONFIG.tariffDeferralMinLaxitySlots &&
         tariffRatio >= AMPFAIR_CONFIG.tariffDeferralRatioThreshold &&
         cheapFeasibleFutureSlots >= slotsNeeded + 2;
@@ -135,16 +151,24 @@ export function runAmpFairScheduler(
 
       candidates.push({
         vehicle: v,
+        tier,
         score,
         laxitySlots,
         deferForTariff,
       });
     }
 
-    // Sort: non-deferred ahead of tariff-deferred (unless laxity <= 0), then score desc
+    // Sort: non-deferred ahead of deferred, then Tier 1 -> Tier 2 -> Tier 3.
+    // Within Tier 1 (critical achievable), protect earliest-expiring/least-laxity deadlines first.
     candidates.sort((a, b) => {
       if (a.deferForTariff !== b.deferForTariff) {
         return a.deferForTariff ? 1 : -1;
+      }
+      if (a.tier !== b.tier) {
+        return a.tier - b.tier;
+      }
+      if (a.tier === 1 && a.laxitySlots !== b.laxitySlots) {
+        return a.laxitySlots - b.laxitySlots;
       }
       if (Math.abs(b.score - a.score) > 1e-9) {
         return b.score - a.score;

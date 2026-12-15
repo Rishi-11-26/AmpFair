@@ -80,7 +80,8 @@ export function generateSummaryReport(comp: ComparisonResult): string {
 | Energy Delivered (kWh) | ${f.totalEnergyDeliveredKwh.toFixed(1)} | ${a.totalEnergyDeliveredKwh.toFixed(1)} |
 | Unmet Demand (kWh) | ${f.totalUnmetEnergyKwh.toFixed(1)} | ${a.totalUnmetEnergyKwh.toFixed(1)} |
 | Fully Charged Vehicles | ${f.vehiclesFullyCharged}/${f.vehiclesWithDemandCount} | ${a.vehiclesFullyCharged}/${a.vehiclesWithDemandCount} |
-| Deadline Satisfaction (%) | ${f.deadlineSatisfactionPct.toFixed(1)}% | ${a.deadlineSatisfactionPct.toFixed(1)}% |
+| Deadline Satisfaction (All) (%) | ${f.deadlineSatisfactionPct.toFixed(1)}% | ${a.deadlineSatisfactionPct.toFixed(1)}% |
+| Feasible-Demand Deadlines (${a.individuallyFeasibleCount} feas., UB ${a.achievableDeadlinesUpperBound}) | ${f.feasibleDeadlineSatisfactionPct.toFixed(1)}% | ${a.feasibleDeadlineSatisfactionPct.toFixed(1)}% |
 | Average Wait Time (min) | ${f.averageWaitingMinutes.toFixed(1)} | ${a.averageWaitingMinutes.toFixed(1)} |
 | Peak Grid Demand (kW) | ${f.peakGridDemandKw.toFixed(1)} | ${a.peakGridDemandKw.toFixed(1)} |
 | Estimated Cost ($) | $${f.estimatedCost.toFixed(2)} | $${a.estimatedCost.toFixed(2)} |

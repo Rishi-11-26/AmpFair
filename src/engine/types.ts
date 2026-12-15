@@ -93,6 +93,7 @@ export interface VehicleScheduleSummary {
   unmetEnergyKwh: number;
   satisfactionRatio: number; // 0..1
   deadlineMet: boolean;
+  individuallyFeasible: boolean;
   firstChargeSlot: number | null;
   lastChargeSlot: number | null;
   waitingSlots: number;
@@ -123,8 +124,12 @@ export interface ScheduleMetrics {
   totalUnmetEnergyKwh: number;
   vehiclesCount: number;
   vehiclesWithDemandCount: number;
+  individuallyFeasibleCount: number;
+  infeasibleVehiclesCount: number;
+  achievableDeadlinesUpperBound: number;
   vehiclesFullyCharged: number;
   deadlineSatisfactionPct: number;
+  feasibleDeadlineSatisfactionPct: number;
   averageWaitingMinutes: number;
   peakGridDemandKw: number;
   peakChargingDemandKw: number;
