@@ -1,5 +1,7 @@
 # AmpFair — Intelligent Shared EV Charging Scheduler
 
+**Live Demo:** https://ampfair.vercel.app/
+
 AmpFair is a deterministic, deadline-aware, fairness-conscious, and grid-constrained EV charging simulation and planning prototype for shared charging facilities (apartments, university campuses, and office parking).
 
 ## Problem Statement
